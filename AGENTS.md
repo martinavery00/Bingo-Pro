@@ -38,6 +38,8 @@ When the Drift schema changes, increment `AppDatabase.schemaVersion`, add an exp
 
 Use the pinned Flutter version from `.fvmrc` (3.47.9). The repository-local SDK, when present, is `.tooling/flutter/bin/flutter.bat` and is intentionally ignored by Git.
 
+Android release builds must use the dedicated release signing configuration. Keep `android/key.properties` and the corresponding keystore private and excluded from Git. Verify the APK signature and application ID before distribution, and preserve the release key for future updates.
+
 Before handing off a behavioral change:
 
 1. Run `flutter analyze --no-pub`.

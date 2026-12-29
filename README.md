@@ -41,6 +41,19 @@ subst X: /D
 
 Android builds require an installed Android SDK. iOS compilation and signing require macOS with Xcode.
 
+## Android releases
+
+Release builds use `android/key.properties` and the corresponding private keystore. Keep both out of source control and back them up securely, since Android requires the same signing certificate for subsequent direct-install updates.
+
+With the release credentials in place, build the installable APK and the Android App Bundle using the pinned Flutter SDK:
+
+```powershell
+flutter build apk --release --no-pub
+flutter build appbundle --release --no-pub
+```
+
+The outputs are `build/app/outputs/flutter-apk/app-release.apk` and `build/app/outputs/bundle/release/app-release.aab`. On Windows, use the `X:` workspace alias above when necessary.
+
 ## Architecture
 
 - `lib/domain`: serializable project types, contracts, pattern transforms, and the optimizer

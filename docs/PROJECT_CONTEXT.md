@@ -15,7 +15,7 @@ Working app identity:
 - Product name: Bingo Pro
 - Flutter package: `bingo_pro`
 - Android namespace/application ID: `com.bingopro.bingo_pro`
-- Current version: `0.1.0+1`
+- Current version: `1.0.0+1`
 - Targets: Android and iOS
 
 ## Current user experience
@@ -118,7 +118,8 @@ The current baseline is:
 - 37 automated tests: passing.
 - Tests cover rules, transforms, 18-card validity/balance/uniqueness, reproducibility, score monotonicity, custom grid sizes, lock preservation, play evaluation/session persistence, archive tampering, bundled PDF fonts, PDF/calibration generation, performance, the home-screen empty state, and the four-destination Cards/viewer/play workflow.
 - Default 18-card generation with ten line patterns completes within the three-second test target on the development host.
-- Android debug APK builds successfully at `build/app/outputs/flutter-apk/app-debug.apk`.
+- Android release APK builds successfully at `build/app/outputs/flutter-apk/app-release.apk`. The Android application ID is `com.bingopro.bingo_pro` and the release signature is verified.
+- Gradle produces a signed Android App Bundle at `build/app/outputs/bundle/release/app-release.aab`. Flutter's final symbol check requires Android command-line tools, which are absent on this host. The bundle passes independent bundletool validation, signature verification, and stripped-library/separate-symbol checks for all three Android architectures.
 
 For generator changes, prefer fixed seeds and invariant assertions over snapshotting exact card numbers unless the PRNG algorithm itself is intentionally part of compatibility.
 
@@ -143,8 +144,8 @@ For generator changes, prefer fixed seeds and invariant assertions over snapshot
 
 ## Known gaps before production release
 
-- Replace debug Android release signing with a protected production signing configuration.
-- Confirm the final application ID, store metadata, privacy disclosures, launcher icon, and splash branding.
+- Android release builds use a dedicated local signing key via ignored `android/key.properties`; preserve the keystore and its credentials for future updates.
+- Confirm the application ID, store metadata, privacy disclosures, and splash branding before a public store listing. Android has a Bingo Pro launcher icon.
 - Build and test on iOS, including Files import/export, native print, and PDF sharing.
 - Validate actual-size A4 and Letter output on representative physical printers using the calibration page.
 - Complete manual accessibility QA with screen readers and large text on physical devices.
