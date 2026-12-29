@@ -12,7 +12,9 @@ import '../widgets/virtual_bingo_card.dart';
 enum _GenerationAction { newBatch, repeatSeed }
 
 class CardsStep extends ConsumerStatefulWidget {
-  const CardsStep({super.key});
+  const CardsStep({this.onEditPrintSettings, super.key});
+
+  final VoidCallback? onEditPrintSettings;
 
   @override
   ConsumerState<CardsStep> createState() => _CardsStepState();
@@ -90,11 +92,16 @@ class _CardsStepState extends ConsumerState<CardsStep> {
                   IconButton(
                     key: const ValueKey('print-cards'),
                     tooltip: 'Print cards',
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => PdfPreviewScreen(project: project),
-                      ),
-                    ),
+                    onPressed: () async {
+                      final edit = await Navigator.of(context).push<bool>(
+                        MaterialPageRoute(
+                          builder: (_) => PdfPreviewScreen(project: project),
+                        ),
+                      );
+                      if (mounted && edit == true) {
+                        widget.onEditPrintSettings?.call();
+                      }
+                    },
                     icon: const Icon(Icons.print_outlined),
                   ),
                 ],

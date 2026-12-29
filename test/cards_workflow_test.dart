@@ -10,8 +10,28 @@ import 'package:bingo_pro/features/project/widgets/virtual_bingo_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:printing/printing.dart';
 
 void main() {
+  testWidgets('exact print conflict requires approval and returns to Style', (
+    tester,
+  ) async {
+    final project = _generatedProject(cardCount: 6).copyWith(
+      printLayout: const PrintLayoutConfig(exactSize: true, cardWidth: 120),
+    );
+    await _pumpEditor(tester, project);
+    await tester.tap(find.text('Cards'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('print-cards')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('cannot fit on one page'), findsOneWidget);
+    expect(find.byType(PdfPreview), findsNothing);
+    expect(find.text('Auto-fit'), findsOneWidget);
+    await tester.tap(find.text('Edit dimensions'));
+    await tester.pumpAndSettle();
+    expect(find.text('Step 3 of 4'), findsOneWidget);
+  });
+
   testWidgets('project editor exposes the four-destination workflow', (
     tester,
   ) async {

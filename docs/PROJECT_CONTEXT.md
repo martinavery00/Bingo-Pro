@@ -15,7 +15,7 @@ Working app identity:
 - Product name: Bingo Pro
 - Flutter package: `bingo_pro`
 - Android namespace/application ID: `com.bingopro.bingo_pro`
-- Current version: `1.0.0+1`
+- Current version: `1.1.0+2`
 - Targets: Android and iOS
 
 ## Current user experience
@@ -24,7 +24,7 @@ The app opens to a local project list. Creating or opening a project enters a fo
 
 1. **Rules** — choose 1–18 cards, standard 75-ball rules, or a custom 3×3–7×7 grid with editable labels/ranges and free cells.
 2. **Patterns** — use the default row/column/diagonal masks or draw named masks. Rotations and reflections are explicit; 90°/270° rotation is available only for square grids.
-3. **Style** — select bundled fonts and presets or edit colors, inner/outer lines, free-space label, paper, orientation, margins, gutters, page grid, cut marks, and exact card dimensions.
+3. **Style** — select bundled fonts and presets or edit colors, inner/outer lines, free-space label, paper, orientation, margins, gutters, automatic set grid, cut marks, and exact card dimensions.
 4. **Cards** — validate and generate diversified sets, inspect one optimizer group of up to six cards at a time, open a full-screen card viewer, start or resume a local Play Set session, explicitly edit regeneration locks, review collapsed coverage details, reproduce the saved seed, generate a new batch, or open the print preview.
 
 Before generation, Cards presents a compact rules/pattern/card-count summary and the validation or generation state. After generation, it prioritizes a responsive card overview with a set selector when the project contains more than six cards. Opening a card uses the full screen and supports swiping only within its optimizer set. The ordinary virtual viewer remains view-only: normal card and cell taps never record game state.
@@ -95,7 +95,7 @@ Schema changes require explicit migrations and compatibility tests. Do not reint
 
 ## Print and visual defaults
 
-Default output is A4 portrait, metric, 10 mm margins, 4 mm gutters, and a 2×3 card grid so one six-card set occupies one page. Exact dimensions take priority over the requested page grid; the exporter reduces the effective row/column count if necessary and rejects a card larger than the printable area.
+Default output is A4 portrait, metric, 10 mm margins, and 4 mm gutters. Each optimizer set occupies its own page, using a 2×3 portrait or 3×2 landscape grid, with unused slots blank. Exact dimensions must fit the six-card grid; otherwise preview requires explicit Auto-fit for the print job or revised settings. Existing saved grid fields are retained for archive compatibility; orientation determines the effective grid.
 
 The default Comfort palette is intentionally low-saturation and low-ink:
 
@@ -115,9 +115,10 @@ Bundled fonts are Atkinson Hyperlegible, Noto Sans, and Roboto Slab. Do not repl
 The current baseline is:
 
 - `flutter analyze`: clean.
-- 37 automated tests: passing.
+- 40 automated tests: passing.
 - Tests cover rules, transforms, 18-card validity/balance/uniqueness, reproducibility, score monotonicity, custom grid sizes, lock preservation, play evaluation/session persistence, archive tampering, bundled PDF fonts, PDF/calibration generation, performance, the home-screen empty state, and the four-destination Cards/viewer/play workflow.
 - Default 18-card generation with ten line patterns completes within the three-second test target on the development host.
+- PDF tests cover one page per set for all 1–18 card counts, A4 and Letter geometry in both orientations, exact-size conflicts, and bundled fonts across 3×3–7×7 grids. The editor test covers the print warning and return to Style.
 - Android release APK builds successfully at `build/app/outputs/flutter-apk/app-release.apk`. The Android application ID is `com.bingopro.bingo_pro` and the release signature is verified.
 - Gradle produces a signed Android App Bundle at `build/app/outputs/bundle/release/app-release.aab`. Flutter's final symbol check requires Android command-line tools, which are absent on this host. The bundle passes independent bundletool validation, signature verification, and stripped-library/separate-symbol checks for all three Android architectures.
 

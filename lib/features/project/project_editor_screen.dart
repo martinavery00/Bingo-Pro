@@ -41,7 +41,7 @@ class _ProjectEditorScreenState extends ConsumerState<ProjectEditorScreen> {
       const RulesStep(),
       const PatternsStep(),
       const AppearanceStep(),
-      const CardsStep(),
+      CardsStep(onEditPrintSettings: () => setState(() => _index = 2)),
     ];
     return Scaffold(
       appBar: AppBar(

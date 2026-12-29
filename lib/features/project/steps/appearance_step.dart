@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../domain/models.dart';
+import '../../../printing/set_print_layout.dart';
 
 class AppearanceStep extends ConsumerWidget {
   const AppearanceStep({super.key});
@@ -13,6 +14,7 @@ class AppearanceStep extends ConsumerWidget {
     final project = ref.watch(projectEditorProvider)!;
     final theme = project.theme;
     final layout = project.printLayout;
+    final geometry = SetPrintLayout(layout);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
@@ -252,14 +254,6 @@ class AppearanceStep extends ConsumerWidget {
                     icon: const Icon(Icons.straighten),
                     label: const Text('Edit dimensions'),
                   ),
-                _IntSlider(
-                  label: 'Cards across',
-                  value: layout.columns,
-                  min: 1,
-                  max: 3,
-                  onChanged: (value) =>
-                      _setLayout(ref, layout.copyWith(columns: value)),
-                ),
                 _ValueSlider(
                   label: 'Page margin',
                   value: layout.margin,
@@ -280,14 +274,6 @@ class AppearanceStep extends ConsumerWidget {
                   onChanged: (value) =>
                       _setLayout(ref, layout.copyWith(gutter: value)),
                 ),
-                _IntSlider(
-                  label: 'Cards down',
-                  value: layout.rows,
-                  min: 1,
-                  max: 4,
-                  onChanged: (value) =>
-                      _setLayout(ref, layout.copyWith(rows: value)),
-                ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Cut marks'),
@@ -295,7 +281,18 @@ class AppearanceStep extends ConsumerWidget {
                   onChanged: (value) =>
                       _setLayout(ref, layout.copyWith(cutMarks: value)),
                 ),
-                Text('${layout.cardsPerPage} card(s) per page'),
+                Text(
+                  '${geometry.columns} across × ${geometry.rows} down · '
+                  '${SetPrintLayout.expectedPageCount(project.cardCount)} page(s)',
+                ),
+                const Text('One set per page'),
+                if (geometry.error case final error?)
+                  Text(
+                    error,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -510,38 +507,6 @@ class _ValueSlider extends StatelessWidget {
           max: max,
           divisions: divisions,
           onChanged: onChanged,
-        ),
-      ),
-    ],
-  );
-}
-
-class _IntSlider extends StatelessWidget {
-  const _IntSlider({
-    required this.label,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.onChanged,
-  });
-
-  final String label;
-  final int value;
-  final int min;
-  final int max;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      SizedBox(width: 112, child: Text('$label: $value')),
-      Expanded(
-        child: Slider(
-          value: value.toDouble(),
-          min: min.toDouble(),
-          max: max.toDouble(),
-          divisions: max - min,
-          onChanged: (next) => onChanged(next.round()),
         ),
       ),
     ],

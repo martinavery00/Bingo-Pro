@@ -6,6 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../domain/contracts.dart';
 import '../domain/models.dart';
+import 'set_print_layout.dart';
 
 class BingoPdfExporter implements PdfExporter {
   const BingoPdfExporter();
@@ -19,45 +20,23 @@ class BingoPdfExporter implements PdfExporter {
       author: 'Bingo Pro',
       creator: 'Bingo Pro',
     );
-    final format = _pageFormat(project.printLayout);
     final layout = project.printLayout;
-    final margin = _length(layout.margin, layout.unit);
-    final gutter = _length(layout.gutter, layout.unit);
-    final availableWidth = format.width - margin * 2;
-    final availableHeight = format.height - margin * 2;
-    final autoWidth =
-        (availableWidth - gutter * (layout.columns - 1)) / layout.columns;
-    final autoHeight =
-        (availableHeight - gutter * (layout.rows - 1)) / layout.rows;
-    final cardWidth = layout.exactSize
-        ? _length(layout.cardWidth, layout.unit)
-        : autoWidth;
-    final cardHeight = layout.exactSize
-        ? _length(layout.cardHeight, layout.unit)
-        : autoHeight;
-    if (cardWidth > availableWidth + 0.1 ||
-        cardHeight > availableHeight + 0.1) {
-      throw StateError('One card is larger than the printable page area.');
+    final geometry = SetPrintLayout(layout);
+    if (!geometry.fits) {
+      throw StateError(geometry.error!);
     }
-    final pageColumns = layout.exactSize
-        ? min(
-            layout.columns,
-            max(1, ((availableWidth + gutter) / (cardWidth + gutter)).floor()),
-          )
-        : layout.columns;
-    final pageRows = layout.exactSize
-        ? min(
-            layout.rows,
-            max(
-              1,
-              ((availableHeight + gutter) / (cardHeight + gutter)).floor(),
-            ),
-          )
-        : layout.rows;
-    final cardsPerPage = pageColumns * pageRows;
+    final format = geometry.format;
+    final margin = geometry.margin;
+    final gutter = geometry.gutter;
+    final cardWidth = geometry.cardWidth;
+    final cardHeight = geometry.cardHeight;
+    final pageColumns = geometry.columns;
+    final pageRows = geometry.rows;
 
-    for (var start = 0; start < project.cards.length; start += cardsPerPage) {
-      final pageCards = project.cards.skip(start).take(cardsPerPage).toList();
+    for (final pageCards in SetPrintLayout.groupCards(project.cards)) {
+      if (pageCards.length > 6) {
+        throw StateError('A print set cannot contain more than six cards.');
+      }
       document.addPage(
         pw.Page(
           pageFormat: format,
@@ -97,7 +76,7 @@ class BingoPdfExporter implements PdfExporter {
   @override
   Future<Uint8List> buildCalibrationPage(PrintLayoutConfig layout) async {
     final document = pw.Document(title: 'Bingo Pro print calibration');
-    final format = _pageFormat(layout);
+    final format = SetPrintLayout.pageFormat(layout);
     document.addPage(
       pw.Page(
         pageFormat: format,
@@ -158,15 +137,18 @@ class BingoPdfExporter implements PdfExporter {
                 for (final label in rules.columnLabels)
                   pw.Expanded(
                     child: pw.Center(
-                      child: pw.Text(
-                        label,
-                        style: pw.TextStyle(
-                          font: bold,
-                          fontSize: min(
-                            theme.fontSize + 2,
-                            headerHeight * 0.62,
+                      child: pw.FittedBox(
+                        fit: pw.BoxFit.scaleDown,
+                        child: pw.Text(
+                          label,
+                          style: pw.TextStyle(
+                            font: bold,
+                            fontSize: min(
+                              theme.fontSize + 2,
+                              headerHeight * 0.62,
+                            ),
+                            color: PdfColor.fromInt(theme.headerTextColor),
                           ),
-                          color: PdfColor.fromInt(theme.headerTextColor),
                         ),
                       ),
                     ),
@@ -204,13 +186,25 @@ class BingoPdfExporter implements PdfExporter {
             child: pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
-                pw.Text(
-                  project.name,
-                  style: pw.TextStyle(font: regular, fontSize: 6),
+                pw.Expanded(
+                  child: pw.FittedBox(
+                    fit: pw.BoxFit.scaleDown,
+                    alignment: pw.Alignment.centerLeft,
+                    child: pw.Text(
+                      project.name,
+                      style: pw.TextStyle(font: regular, fontSize: 6),
+                    ),
+                  ),
                 ),
-                pw.Text(
-                  '${card.displayId} - ${card.id}',
-                  style: pw.TextStyle(font: bold, fontSize: 6),
+                pw.Expanded(
+                  child: pw.FittedBox(
+                    fit: pw.BoxFit.scaleDown,
+                    alignment: pw.Alignment.centerRight,
+                    child: pw.Text(
+                      '${card.displayId} - ${card.id}',
+                      style: pw.TextStyle(font: bold, fontSize: 6),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -285,12 +279,15 @@ class BingoPdfExporter implements PdfExporter {
       border: pw.Border.all(color: borderColor, width: theme.lineWidth),
     ),
     child: pw.Center(
-      child: pw.Text(
-        cell.isFree ? theme.freeLabel : '${cell.value}',
-        style: pw.TextStyle(
-          font: cell.isFree ? bold : regular,
-          fontSize: cell.isFree ? max(7, theme.fontSize - 3) : theme.fontSize,
-          color: PdfColor.fromInt(theme.textColor),
+      child: pw.FittedBox(
+        fit: pw.BoxFit.scaleDown,
+        child: pw.Text(
+          cell.isFree ? theme.freeLabel : '${cell.value}',
+          style: pw.TextStyle(
+            font: cell.isFree ? bold : regular,
+            fontSize: cell.isFree ? max(7, theme.fontSize - 3) : theme.fontSize,
+            color: PdfColor.fromInt(theme.textColor),
+          ),
         ),
       ),
     ),
@@ -308,15 +305,4 @@ class BingoPdfExporter implements PdfExporter {
     final data = await rootBundle.load(path);
     return pw.Font.ttf(data);
   }
-
-  PdfPageFormat _pageFormat(PrintLayoutConfig layout) {
-    var format = layout.paper == 'Letter'
-        ? PdfPageFormat.letter
-        : PdfPageFormat.a4;
-    if (layout.orientation == 'landscape') format = format.landscape;
-    return format;
-  }
-
-  double _length(double value, String unit) =>
-      value * (unit == 'in' ? PdfPageFormat.inch : PdfPageFormat.mm);
 }
